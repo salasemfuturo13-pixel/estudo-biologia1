@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Acadêmico - Gerenciador de Notas</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Adicionando ícones para o botão de anexo -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f2f5; margin: 0; display: flex; flex-direction: column; height: 100vh; }
+        header { background: #1a2a3a; color: white; padding: 15px; font-size: 14px; text-align: center; font-weight: bold; }
+        #chat-window { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .bubble { max-width: 85%; padding: 10px 15px; border-radius: 10px; font-size: 14px; line-height: 1.4; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .neo { align-self: flex-start; background: white; border-left: 4px solid #007bff; }
+        .jk { align-self: flex-end; background: #007bff; color: white; }
+        .input-area { background: white; padding: 15px; border-top: 1px solid #ddd; display: flex; gap: 10px; align-items: center; }
+        input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; outline: none; }
+        button { background: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+        .btn-attach { background: #6c757d; color: white; padding: 10px; border-radius: 5px; cursor: pointer; }
+        .preview-img { max-width: 200px; border-radius: 5px; margin-top: 5px; display: block; }
+        #fileInput { display: none; }
+    </style>
+</head>
+<body>
+
+<header>SISTEMA DE APOIO AO DISCENTE - SUPABASE ATIVO</header>
+
+<div id="chat-window">
+    <div class="bubble neo"><b>Neo:</b> Chaves do Supabase integradas, JK. O banco de dados está online. Tudo o que enviarmos agora pode ser registrado na nuvem. Você também pode anexar imagens ou arquivos agora.</div>
+</div>
+
+<div class="input-area">
+    <!-- Botão de Anexo -->
+    <label for="fileInput" class="btn-attach">
+        <i class="fa-solid fa-paperclip"></i>
+    </label>
+    <input type="file" id="fileInput" onchange="handleFileUpload(event)">
+    
+    <input type="text" id="userInput" placeholder="Digite sua consulta..." onkeypress="handleEnter(event)">
+    <button onclick="sendMessage()">ENVIAR</button>
+</div>
+
+<script>
+    const SUPABASE_URL = "https://rhyxcvvvttrhfdqalowl.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJoeXhjdnZ2dHRyaGZkcWFsb3dsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA2NTM0ODQsImV4cCI6MjA4NjIyOTQ4NH0.LPzu2bIk-u05RdPEgwi3x5pWH83DEwWOmo4WAIkoXYw";
+    
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // FUNÇÃO PARA LIDAR COM ARQUIVOS E IMAGENS
+    async function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        let contentMsg = `Arquivo anexado: <b>${file.name}</b>`;
+        
+        // Se for imagem, cria um preview
+        if (file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imgHtml = `<br><img src="${e.target.result}" class="preview-img">`;
+                renderMsg(contentMsg + imgHtml, 'jk');
+            }
+            reader.readAsDataURL(file);
+        } else {
+            // Se for arquivo de texto, tenta ler o conteúdo
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const textContent = `<br><small>Conteúdo lido com sucesso.</small>`;
+                renderMsg(contentMsg + textContent, 'jk');
+            }
+            reader.readAsText(file);
+        }
+
+        // Simula upload para o Supabase (opcional: requer bucket configurado)
+        // await _supabase.storage.from('uploads').upload(file.name, file);
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('userInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        renderMsg(text, 'jk');
+        input.value = '';
+
+        try {
+            const { error } = await _supabase
+                .from('mensagens')
+                .insert([{ conteudo: text, enviado_por: 'JK' }]);
+            
+            if (error) console.error("Erro Supabase:", error);
+        } catch (e) {
+            console.log("Erro ao salvar mensagem.");
+        }
+
+        setTimeout(() => {
+            renderMsg("Dados e arquivos processados. O que mais deseja analisar, JK?", 'neo');
+        }, 800);
+    }
+
+    function renderMsg(text, type) {
+        const chat = document.getElementById('chat-window');
+        const div = document.createElement('div');
+        div.className = `bubble ${type}`;
+        div.innerHTML = `<b>${type === 'neo' ? 'Neo' : 'JK'}:</b> ${text}`;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    function handleEnter(e) { if (e.key === 'Enter') sendMessage(); }
+</script>
+
+</body>
+</html>
